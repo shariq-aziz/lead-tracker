@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadFlow — Campaign Automation Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #222832;
+    --accent: #00e5a0;
+    --accent2: #0066ff;
+    --accent3: #ff6b35;
+    --warn: #f5c542;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --muted2: #9ca3af;
+    --red: #ff4d6d;
+    --green: #00e5a0;
+    --blue: #4da6ff;
+    --purple: #a78bfa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,12,16,0.95);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .header-meta {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+
+  .btn-ghost { background: transparent; color: var(--muted2); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0c10;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+  .btn-primary:hover { background: #00ffb3; }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; height: calc(100vh - 58px); }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 220px;
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    padding: 0 16px;
+    margin-bottom: 24px;
+  }
+
+  .nav-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    padding-left: 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted2);
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: var(--surface); color: var(--text); }
+  .nav-item.active { background: rgba(0,229,160,0.08); color: var(--accent); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding-left: 8px; }
+
+  .nav-icon { font-size: 14px; width: 18px; text-align: center; }
+
+  .nav-badge {
+    margin-left: auto;
+    font-size: 9px;
+    background: var(--accent2);
+    color: white;
+    border-radius: 10px;
+    padding: 1px 6px;
+  }
+
+  /* ── MAIN ── */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px;
+  }
+
+  /* ── PAGE SECTIONS ── */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.2s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .page-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  /* ── STAT CARDS ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: #333; }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .stat-card.c-green::before { background: var(--green); }
+  .stat-card.c-blue::before { background: var(--blue); }
+  .stat-card.c-orange::before { background: var(--accent3); }
+  .stat-card.c-purple::before { background: var(--purple); }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .stat-delta {
+    font-size: 10px;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .delta-up { color: var(--green); }
+  .delta-down { color: var(--red); }
+
+  /* ── FUNNEL ── */
+  .funnel-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .funnel-stages {
+    display: flex;
+    gap: 0;
+    align-items: stretch;
+    position: relative;
+  }
+
+  .funnel-stage {
+    flex: 1;
+    position: relative;
+  }
+
+  .funnel-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .funnel-bar-bg {
+    width: 100%;
+    height: 140px;
+    background: var(--surface2);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .funnel-bar-fill {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    border-radius: 4px;
+    transition: height 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .funnel-bar-fill.s0 { background: linear-gradient(180deg, var(--blue), #1a3a8f); }
+  .funnel-bar-fill.s1 { background: linear-gradient(180deg, var(--purple), #4c1d95); }
+  .funnel-bar-fill.s2 { background: linear-gradient(180deg, var(--warn), #92400e); }
+  .funnel-bar-fill.s3 { background: linear-gradient(180deg, var(--accent3), #7c2d12); }
+  .funnel-bar-fill.s4 { background: linear-gradient(180deg, var(--green), #064e3b); }
+
+  .funnel-count {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .funnel-name {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .funnel-pct {
+    font-size: 11px;
+    color: var(--muted2);
+  }
+
+  .funnel-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    color: var(--muted);
+    font-size: 16px;
+    padding-top: 50px;
+  }
+
+  /* ── TWO COL ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+  /* ── CAMPAIGNS TABLE ── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .table-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead th {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+    cursor: pointer;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+
+  tbody td {
+    padding: 12px 20px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 10px;
+    letter-spacing: 0.3px;
+  }
+
+  .badge-green { background: rgba(0,229,160,0.1); color: var(--green); border: 1px solid rgba(0,229,160,0.2); }
+  .badge-blue { background: rgba(77,166,255,0.1); color: var(--blue); border: 1px solid rgba(77,166,255,0.2); }
+  .badge-orange { background: rgba(255,107,53,0.1); color: var(--accent3); border: 1px solid rgba(255,107,53,0.2); }
+  .badge-yellow { background: rgba(245,197,66,0.1); color: var(--warn); border: 1px solid rgba(245,197,66,0.2); }
+  .badge-purple { background: rgba(167,139,250,0.1); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+  .badge-red { background: rgba(255,77,109,0.1); color: var(--red); border: 1px solid rgba(255,77,109,0.2); }
+
+  .badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  /* ── PROGRESS BAR ── */
+  .prog-bar-bg {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    width: 80px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .prog-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s ease;
+  }
+
+  /* ── MINI CHART ── */
+  .mini-chart { position: relative; }
+
+  .sparkline {
+    width: 60px;
+    height: 24px;
+    vertical-align: middle;
+  }
+
+  /* ── SEGMENT PANEL ── */
+  .segment-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .segment-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .segment-label { font-size: 11px; color: var(--muted2); width: 120px; flex-shrink: 0; }
+  .segment-bar-wrap { flex: 1; }
+
+  .segment-bar-bg {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .segment-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .segment-count {
+    font-size: 11px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    width: 36px;
+    text-align: right;
+  }
+
+  /* ── EMAIL BUILDER ── */
+  .email-preview {
+    background: #fff;
+    border-radius: 6px;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    color: #111;
+  }
+
+  .email-topbar {
+    background: #f5f7fa;
+    padding: 10px 16px;
+    font-size: 11px;
+    color: #666;
+    border-bottom: 1px solid #e8e8e8;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .email-body-wrap { padding: 20px; font-size: 13px; line-height: 1.6; color: #333; }
+  .email-subject { font-weight: bold; font-size: 15px; color: #111; margin-bottom: 12px; }
+
+  .email-cta {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 10px 22px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+    color: white !important;
+    transition: opacity 0.2s;
+  }
+
+  /* ── WORKFLOW BUILDER ── */
+  .workflow-canvas {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 24px;
+    min-height: 200px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .wf-nodes {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .wf-node {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 11px;
+    text-align: center;
+    min-width: 90px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .wf-node:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .wf-node.active-node { border-color: var(--accent); background: rgba(0,229,160,0.05); }
+
+  .wf-node-icon { font-size: 18px; margin-bottom: 4px; }
+  .wf-node-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted2); }
+  .wf-node-title { font-size: 11px; margin-top: 2px; }
+
+  .wf-arrow {
+    color: var(--muted);
+    font-size: 18px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  /* ── LEADS TABLE / PAGE ── */
+  .search-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+
+  .search-input {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    color: var(--text);
+    flex: 1;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .filter-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    color: var(--muted2);
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--accent); }
+
+  /* ── SCORE RING ── */
+  .score-ring-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto;
+  }
+
+  .score-ring-center {
+    position: absolute;
+    text-align: center;
+  }
+
+  .score-ring-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .score-ring-sub {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* ── NOTIFICATION TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    max-width: 300px;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast-icon { font-size: 16px; }
+
+  /* ── TIMELINE ── */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-item {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 18px;
+    position: relative;
+  }
+
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 28px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .tl-item:last-child::before { display: none; }
+
+  .tl-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 13px;
+    border: 1px solid var(--border);
+  }
+
+  .tl-content { flex: 1; }
+  .tl-title { font-size: 12px; margin-bottom: 2px; }
+  .tl-time { font-size: 10px; color: var(--muted); }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 10px 18px;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── MINI KPIS ── */
+  .kpi-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .kpi-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 16px;
+    flex: 1;
+    text-align: center;
+  }
+
+  .kpi-chip-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .kpi-chip-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── CANVAS BAR CHART ── */
+  canvas { display: block; }
+
+  /* ── FORM CONTROLS ── */
+  select {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* ── RAG STATUS ── */
+  .rag-red { color: var(--red); }
+  .rag-amber { color: var(--warn); }
+  .rag-green { color: var(--green); }
+
+  .rag-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block; margin-right: 6px;
+  }
+
+  .rag-dot.r { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .rag-dot.a { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .rag-dot.g { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    LeadFlow
+    <span style="font-size:11px;color:var(--muted);font-weight:400;font-family:'DM Mono',monospace;margin-left:6px">/ automation simulator</span>
+  </div>
+  <div class="header-meta">IONOS · Marketing Automation · Working Student Project</div>
+  <div class="header-actions">
+    <select onchange="runSimulation(this.value)">
+      <option value="welcome">Welcome Campaign</option>
+      <option value="reengagement">Re-Engagement</option>
+      <option value="promo">Promotional</option>
+      <option value="onboarding">Onboarding</option>
+    </select>
+    <button class="btn btn-primary" onclick="runSimulation()">▶ Run Simulation</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">
+        <span class="nav-icon">◈</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('funnel',this)">
+        <span class="nav-icon">▽</span> Lead Funnel
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Campaigns</div>
+      <div class="nav-item" onclick="showPage('campaigns',this)">
+        <span class="nav-icon">⊡</span> All Campaigns
+        <span class="nav-badge">4</span>
+      </div>
+      <div class="nav-item" onclick="showPage('emails',this)">
+        <span class="nav-icon">✉</span> Email Builder
+      </div>
+      <div class="nav-item" onclick="showPage('workflows',this)">
+        <span class="nav-icon">⇉</span> Workflows
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Data</div>
+      <div class="nav-item" onclick="showPage('leads',this)">
+        <span class="nav-icon">◉</span> Lead Database
+      </div>
+      <div class="nav-item" onclick="showPage('segments',this)">
+        <span class="nav-icon">⊗</span> Segments
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Quality</div>
+      <div class="nav-item" onclick="showPage('governance',this)">
+        <span class="nav-icon">◐</span> Data Governance
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ══ DASHBOARD PAGE ══ -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Overview Dashboard</div>
+          <div class="page-sub">500 active contacts · Last simulation: <span id="last-sim-time">—</span></div>
+        </div>
+      </div>
+
+      <!-- STAT CARDS -->
+      <div class="stat-grid">
+        <div class="stat-card c-blue">
+          <div class="stat-label">Total Leads</div>
+          <div class="stat-value" id="s-total">500</div>
+          <div class="stat-delta delta-up">↑ +48 this week</div>
+        </div>
+        <div class="stat-card c-purple">
+          <div class="stat-label">MQL Rate</div>
+          <div class="stat-value" id="s-mql">38%</div>
+          <div class="stat-delta delta-up">↑ +4.2pp vs last run</div>
+        </div>
+        <div class="stat-card c-orange">
+          <div class="stat-label">Email Open Rate</div>
+          <div class="stat-value" id="s-open">24.6%</div>
+          <div class="stat-delta delta-up">↑ Industry avg: 21.3%</div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-label">Conversion Rate</div>
+          <div class="stat-value" id="s-conv">6.4%</div>
+          <div class="stat-delta delta-down">↓ -0.8pp (re-engagement drag)</div>
+        </div>
+      </div>
+
+      <!-- FUNNEL + TIMELINE -->
+      <div class="two-col">
+        <!-- Mini funnel -->
+        <div class="funnel-section">
+          <div class="section-title"><div class="section-title-dot"></div> Lead Lifecycle Funnel</div>
+          <div class="funnel-stages">
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap">
+                <div class="funnel-bar-bg"><div class="funnel-bar-fill s0" id="bar-0" style="height:100%"></div></div>
+                <div class="funnel-count" id="fc-0">500</div>
+                <div class="funnel-name">New</div>
+                <div class="funnel-pct">100%</div>
+              </div>
+            </div>
+            <div class="funnel-arrow">›</div>
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap">
+                <div class="funnel-bar-bg"><div class="funnel-bar-fill s1" id="bar-1" style="height:72%"></div></div>
+                <div class="funnel-count" id="fc-1">358</div>
+                <div class="funnel-name">Engaged</div>
+                <div class="funnel-pct">71.6%</div>
+              </div>
+            </div>
+            <div class="funnel-arrow">›</div>
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap">
+                <div class="funnel-bar-bg"><div class="funnel-bar-fill s2" id="bar-2" style="height:38%"></div></div>
+                <div class="funnel-count" id="fc-2">191</div>
+                <div class="funnel-name">MQL</div>
+                <div class="funnel-pct">38.2%</div>
+              </div>
+            </div>
+            <div class="funnel-arrow">›</div>
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap">
+                <div class="funnel-bar-bg"><div class="funnel-bar-fill s3" id="bar-3" style="height:16%"></div></div>
+                <div class="funnel-count" id="fc-3">82</div>
+                <div class="funnel-name">SQL</div>
+                <div class="funnel-pct">16.4%</div>
+              </div>
+            </div>
+            <div class="funnel-arrow">›</div>
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap">
+                <div class="funnel-bar-bg"><div class="funnel-bar-fill s4" id="bar-4" style="height:6%"></div></div>
+                <div class="funnel-count" id="fc-4">32</div>
+                <div class="funnel-name">Converted</div>
+                <div class="funnel-pct">6.4%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity timeline -->
+        <div class="funnel-section">
+          <div class="section-title"><div class="section-title-dot"></div> Live Activity Feed</div>
+          <div class="timeline" id="activity-feed">
+            <div class="tl-item">
+              <div class="tl-dot" style="background:rgba(0,229,160,0.1)">✉</div>
+              <div class="tl-content">
+                <div class="tl-title">Welcome email sent to <strong>48 new contacts</strong></div>
+                <div class="tl-time">2 min ago · Welcome Campaign</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:rgba(77,166,255,0.1)">⊡</div>
+              <div class="tl-content">
+                <div class="tl-title"><strong>12 leads</strong> moved to MQL stage</div>
+                <div class="tl-time">8 min ago · Score threshold: 45pts</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:rgba(245,197,66,0.1)">◉</div>
+              <div class="tl-content">
+                <div class="tl-title">Form submission: <strong>IONOS Trial Signup</strong></div>
+                <div class="tl-time">14 min ago · 7 completions</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:rgba(255,107,53,0.1)">⚠</div>
+              <div class="tl-content">
+                <div class="tl-title"><strong>23 contacts</strong> flagged as unengaged</div>
+                <div class="tl-time">31 min ago · Re-engagement triggered</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:rgba(167,139,250,0.1)">✓</div>
+              <div class="tl-content">
+                <div class="tl-title">CTA click: <strong>"Start Free Trial"</strong></div>
+                <div class="tl-time">45 min ago · 18.2% CTR this batch</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CANVAS CHART -->
+      <div class="funnel-section">
+        <div class="section-title"><div class="section-title-dot"></div> Email Engagement Over 8 Weeks</div>
+        <canvas id="engagementChart" height="100"></canvas>
+      </div>
+    </div>
+
+    <!-- ══ FUNNEL PAGE ══ -->
+    <div id="page-funnel" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Lead Lifecycle Funnel</div>
+          <div class="page-sub">Full-funnel view · 500 contacts tracked</div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card c-blue"><div class="stat-label">New Leads</div><div class="stat-value">500</div><div class="stat-delta">Entered pipeline</div></div>
+        <div class="stat-card c-purple"><div class="stat-label">Drop-off Rate</div><div class="stat-value">58%</div><div class="stat-delta delta-down">↓ -42pp vs before optimization</div></div>
+        <div class="stat-card c-orange"><div class="stat-label">Avg Days to MQL</div><div class="stat-value">11.4</div><div class="stat-delta delta-up">↑ Improved from 18.2 days</div></div>
+        <div class="stat-card c-green"><div class="stat-label">Revenue Signal</div><div class="stat-value">32</div><div class="stat-delta">SQL-converted contacts</div></div>
+      </div>
+
+      <div class="funnel-section">
+        <div class="section-title"><div class="section-title-dot"></div> Stage-by-Stage Conversion</div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:8px">
+
+          <div style="display:flex;gap:16px;align-items:center">
+            <div style="width:100px;font-size:11px;color:var(--muted2)">New → Engaged</div>
+            <div style="flex:1">
+              <div class="prog-bar-bg" style="width:100%;height:8px;border-radius:4px">
+                <div class="prog-bar-fill" style="width:71.6%;background:var(--blue);height:8px;border-radius:4px"></div>
+              </div>
+            </div>
+            <div style="font-size:13px;font-family:'Syne',sans-serif;font-weight:700;width:48px">71.6%</div>
+            <div style="font-size:11px;color:var(--muted);width:70px">358 / 500</div>
+          </div>
+
+          <div style="display:flex;gap:16px;align-items:center">
+            <div style="width:100px;font-size:11px;color:var(--muted2)">Engaged → MQL</div>
+            <div style="flex:1">
+              <div class="prog-bar-bg" style="width:100%;height:8px;border-radius:4px">
+                <div class="prog-bar-fill" style="width:53.4%;background:var(--purple);height:8px;border-radius:4px"></div>
+              </div>
+            </div>
+            <div style="font-size:13px;font-family:'Syne',sans-serif;font-weight:700;width:48px">53.4%</div>
+            <div style="font-size:11px;color:var(--muted);width:70px">191 / 358</div>
+          </div>
+
+          <div style="display:flex;gap:16px;align-items:center">
+            <div style="width:100px;font-size:11px;color:var(--muted2)">MQL → SQL</div>
+            <div style="flex:1">
+              <div class="prog-bar-bg" style="width:100%;height:8px;border-radius:4px">
+                <div class="prog-bar-fill" style="width:42.9%;background:var(--warn);height:8px;border-radius:4px"></div>
+              </div>
+            </div>
+            <div style="font-size:13px;font-family:'Syne',sans-serif;font-weight:700;width:48px">42.9%</div>
+            <div style="font-size:11px;color:var(--muted);width:70px">82 / 191</div>
+          </div>
+
+          <div style="display:flex;gap:16px;align-items:center">
+            <div style="width:100px;font-size:11px;color:var(--muted2)">SQL → Closed</div>
+            <div style="flex:1">
+              <div class="prog-bar-bg" style="width:100%;height:8px;border-radius:4px">
+                <div class="prog-bar-fill" style="width:39%;background:var(--green);height:8px;border-radius:4px"></div>
+              </div>
+            </div>
+            <div style="font-size:13px;font-family:'Syne',sans-serif;font-weight:700;width:48px">39.0%</div>
+            <div style="font-size:11px;color:var(--muted);width:70px">32 / 82</div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="funnel-section">
+        <div class="section-title"><div class="section-title-dot"></div> Scoring Thresholds</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:4px">
+          <div style="background:var(--surface2);border-radius:6px;padding:16px;text-align:center">
+            <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px">MQL Threshold</div>
+            <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:700;color:var(--warn)">45</div>
+            <div style="font-size:10px;color:var(--muted)">engagement points</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:6px;padding:16px;text-align:center">
+            <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px">SQL Threshold</div>
+            <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:700;color:var(--accent3)">75</div>
+            <div style="font-size:10px;color:var(--muted)">engagement points</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:6px;padding:16px;text-align:center">
+            <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Re-engage Trigger</div>
+            <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:700;color:var(--muted2)">< 10</div>
+            <div style="font-size:10px;color:var(--muted)">score + 30d inactive</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ CAMPAIGNS PAGE ══ -->
+    <div id="page-campaigns" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Campaigns</div>
+          <div class="page-sub">4 active campaign templates · HubSpot-style lifecycle logic</div>
+        </div>
+        <button class="btn btn-primary" onclick="showToast('New campaign template created')">+ New Campaign</button>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="section-title" style="margin-bottom:0"><div class="section-title-dot"></div> All Campaigns</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Campaign</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Contacts</th>
+              <th>Open Rate</th>
+              <th>CTR</th>
+              <th>Conversions</th>
+              <th>Engagement</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="showToast('Welcome Campaign — 3 emails · 7-day sequence')">
+              <td><strong>Welcome Sequence</strong><br><span style="font-size:10px;color:var(--muted)">Triggers on signup</span></td>
+              <td><span class="badge badge-blue"><span class="badge-dot"></span>Welcome</span></td>
+              <td><span class="badge badge-green"><span class="badge-dot"></span>Active</span></td>
+              <td>148</td>
+              <td>32.4% <svg class="sparkline" viewBox="0 0 60 24"><polyline points="0,18 10,14 20,16 30,8 40,10 50,6 60,4" fill="none" stroke="var(--green)" stroke-width="1.5"/></svg></td>
+              <td>18.2%</td>
+              <td>19</td>
+              <td><div class="prog-bar-bg"><div class="prog-bar-fill" style="width:82%;background:var(--green)"></div></div></td>
+            </tr>
+            <tr onclick="showToast('Re-Engagement — targets contacts inactive 30+ days')">
+              <td><strong>Re-Engagement</strong><br><span style="font-size:10px;color:var(--muted)">Inactive 30+ days</span></td>
+              <td><span class="badge badge-orange"><span class="badge-dot"></span>Re-engage</span></td>
+              <td><span class="badge badge-green"><span class="badge-dot"></span>Active</span></td>
+              <td>93</td>
+              <td>18.7% <svg class="sparkline" viewBox="0 0 60 24"><polyline points="0,8 10,12 20,10 30,14 40,12 50,16 60,14" fill="none" stroke="var(--accent3)" stroke-width="1.5"/></svg></td>
+              <td>9.4%</td>
+              <td>8</td>
+              <td><div class="prog-bar-bg"><div class="prog-bar-fill" style="width:41%;background:var(--accent3)"></div></div></td>
+            </tr>
+            <tr onclick="showToast('Promotional — IONOS hosting offer · limited-time CTA')">
+              <td><strong>Promo: Hosting Offer</strong><br><span style="font-size:10px;color:var(--muted)">Engaged segment only</span></td>
+              <td><span class="badge badge-purple"><span class="badge-dot"></span>Promotional</span></td>
+              <td><span class="badge badge-yellow"><span class="badge-dot"></span>Scheduled</span></td>
+              <td>211</td>
+              <td>27.1% <svg class="sparkline" viewBox="0 0 60 24"><polyline points="0,14 10,10 20,8 30,6 40,8 50,4 60,2" fill="none" stroke="var(--purple)" stroke-width="1.5"/></svg></td>
+              <td>14.8%</td>
+              <td>—</td>
+              <td><div class="prog-bar-bg"><div class="prog-bar-fill" style="width:62%;background:var(--purple)"></div></div></td>
+            </tr>
+            <tr onclick="showToast('Onboarding — product feature drip · 14-day sequence')">
+              <td><strong>Onboarding Drip</strong><br><span style="font-size:10px;color:var(--muted)">Post-trial signup</span></td>
+              <td><span class="badge badge-blue"><span class="badge-dot"></span>Onboarding</span></td>
+              <td><span class="badge badge-green"><span class="badge-dot"></span>Active</span></td>
+              <td>48</td>
+              <td>41.3% <svg class="sparkline" viewBox="0 0 60 24"><polyline points="0,20 10,16 20,12 30,10 40,8 50,6 60,4" fill="none" stroke="var(--blue)" stroke-width="1.5"/></svg></td>
+              <td>22.6%</td>
+              <td>5</td>
+              <td><div class="prog-bar-bg"><div class="prog-bar-fill" style="width:91%;background:var(--blue)"></div></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ EMAIL BUILDER PAGE ══ -->
+    <div id="page-emails" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Email Builder</div>
+          <div class="page-sub">Design and preview campaign emails with CTA tracking</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab(this,'tab-preview')">Preview</button>
+        <button class="tab" onclick="switchTab(this,'tab-templates')">Templates</button>
+        <button class="tab" onclick="switchTab(this,'tab-cta')">CTA Performance</button>
+      </div>
+
+      <div id="tab-preview">
+        <div class="two-col">
+          <div>
+            <div class="funnel-section" style="margin-bottom:12px">
+              <div class="section-title" style="margin-bottom:12px"><div class="section-title-dot"></div> Email Settings</div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div>
+                  <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px">Campaign Type</div>
+                  <select id="email-type" onchange="updateEmailPreview()" style="width:100%">
+                    <option value="welcome">Welcome Sequence</option>
+                    <option value="reengagement">Re-Engagement</option>
+                    <option value="promo">Promotional</option>
+                    <option value="onboarding">Onboarding Drip</option>
+                  </select>
+                </div>
+                <div>
+                  <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px">Email Number</div>
+                  <select id="email-num" onchange="updateEmailPreview()" style="width:100%">
+                    <option value="1">Email 1 of 3</option>
+                    <option value="2">Email 2 of 3</option>
+                    <option value="3">Email 3 of 3</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="funnel-section">
+              <div class="section-title" style="margin-bottom:8px"><div class="section-title-dot"></div> Performance Metrics</div>
+              <div class="kpi-row" style="gap:8px">
+                <div class="kpi-chip"><div class="kpi-chip-val" id="ep-open" style="color:var(--green)">32.4%</div><div class="kpi-chip-label">Open Rate</div></div>
+                <div class="kpi-chip"><div class="kpi-chip-val" id="ep-ctr" style="color:var(--blue)">18.2%</div><div class="kpi-chip-label">CTR</div></div>
+                <div class="kpi-chip"><div class="kpi-chip-val" id="ep-unsub" style="color:var(--red)">0.4%</div><div class="kpi-chip-label">Unsubscribe</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Live Preview</div>
+            <div class="email-preview" id="email-preview-box">
+              <div class="email-topbar">
+                <span><strong>From:</strong> IONOS Marketing &lt;noreply@ionos.de&gt;</span>
+                <span><strong>To:</strong> contact@example.com</span>
+                <span id="ep-subject"><strong>Subject:</strong> Welcome to IONOS — here's how to get started 🚀</span>
+              </div>
+              <div class="email-body-wrap">
+                <div class="email-subject" id="ep-headline">Welcome to IONOS!</div>
+                <div id="ep-body">Hi there,<br><br>
+                  Thanks for joining IONOS. We're excited to have you on board.<br><br>
+                  Whether you're looking to launch a website, secure a domain, or scale your hosting — we've got you covered. Here's what you can do first:
+                  <ul style="margin:10px 0 10px 20px;line-height:1.8">
+                    <li>Set up your first domain</li>
+                    <li>Explore our hosting plans</li>
+                    <li>Access your customer portal</li>
+                  </ul>
+                  Our team is here to help at every step.
+                </div>
+                <div>
+                  <a class="email-cta" id="ep-cta" style="background:#003d8f;">Get Started Now →</a>
+                </div>
+                <div style="margin-top:16px;font-size:11px;color:#999">You're receiving this because you signed up at ionos.de · <a href="#" style="color:#999">Unsubscribe</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-templates" style="display:none">
+        <div class="three-col" style="margin-top:4px">
+          <div class="funnel-section" style="cursor:pointer" onclick="showToast('Welcome template loaded')">
+            <div style="font-size:20px;margin-bottom:8px">👋</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:4px">Welcome</div>
+            <div style="font-size:11px;color:var(--muted)">3-email sequence · 7 days</div>
+            <div style="margin-top:10px"><span class="badge badge-green">avg 32.4% open</span></div>
+          </div>
+          <div class="funnel-section" style="cursor:pointer" onclick="showToast('Re-Engagement template loaded')">
+            <div style="font-size:20px;margin-bottom:8px">🔄</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:4px">Re-Engagement</div>
+            <div style="font-size:11px;color:var(--muted)">2-email · win-back flow</div>
+            <div style="margin-top:10px"><span class="badge badge-orange">avg 18.7% open</span></div>
+          </div>
+          <div class="funnel-section" style="cursor:pointer" onclick="showToast('Promotional template loaded')">
+            <div style="font-size:20px;margin-bottom:8px">🎯</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:4px">Promotional</div>
+            <div style="font-size:11px;color:var(--muted)">1-email · urgency CTA</div>
+            <div style="margin-top:10px"><span class="badge badge-purple">avg 27.1% open</span></div>
+          </div>
+          <div class="funnel-section" style="cursor:pointer" onclick="showToast('Onboarding template loaded')">
+            <div style="font-size:20px;margin-bottom:8px">🚀</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:4px">Onboarding</div>
+            <div style="font-size:11px;color:var(--muted)">5-email drip · 14 days</div>
+            <div style="margin-top:10px"><span class="badge badge-blue">avg 41.3% open</span></div>
+          </div>
+          <div class="funnel-section" style="cursor:pointer" onclick="showToast('Lead Scoring template loaded')">
+            <div style="font-size:20px;margin-bottom:8px">⚡</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:4px">Lead Scoring</div>
+            <div style="font-size:11px;color:var(--muted)">Behavioral trigger</div>
+            <div style="margin-top:10px"><span class="badge badge-yellow">threshold: 45pts</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-cta" style="display:none">
+        <div class="funnel-section">
+          <div class="section-title"><div class="section-title-dot"></div> CTA Performance by Campaign</div>
+          <div style="display:flex;flex-direction:column;gap:14px;margin-top:8px">
+            <div style="display:flex;align-items:center;gap:14px">
+              <div style="font-size:11px;color:var(--muted2);width:160px">Get Started Now →</div>
+              <div style="flex:1"><div class="prog-bar-bg" style="width:100%;height:8px;border-radius:4px"><div class="prog-bar-fill" style="width:18.2%;background:var(--green);height:8px;border-radius:4px"></div></div></div>
+              <div style="font-size:12px;font-family:'Syne',sans-serif;font-weight:700;width:48px">18.2%</div>
+              <span class="badge badge-green">Welcome</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px">
+              <div style="font-size:11px;color:var(--muted2);width:160px">We miss you — come back</div>
+              <div style="flex:1"><div class="prog-bar-bg" style="width:100%;height:8px;border-radius:4px"><div class="prog-bar-fill" style="width:9.4%;background:var(--accent3);height:8px;border-radius:4px"></div></div></div>
+              <div style="font-size:12px;font-family:'Syne',sans-serif;font-weight:700;width:48px">9.4%</div>
+              <span class="badge badge-orange">Re-engage</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px">
+              <div style="font-size:11px;color:var(--muted2);width:160px">Claim Your Discount</div>
+              <div style="flex:1"><div class="prog-bar-bg" style="width:100%;height:8px;border-radius:4px"><div class="prog-bar-fill" style="width:14.8%;background:var(--purple);height:8px;border-radius:4px"></div></div></div>
+              <div style="font-size:12px;font-family:'Syne',sans-serif;font-weight:700;width:48px">14.8%</div>
+              <span class="badge badge-purple">Promo</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px">
+              <div style="font-size:11px;color:var(--muted2);width:160px">Set Up Your Domain</div>
+              <div style="flex:1"><div class="prog-bar-bg" style="width:100%;height:8px;border-radius:4px"><div class="prog-bar-fill" style="width:22.6%;background:var(--blue);height:8px;border-radius:4px"></div></div></div>
+              <div style="font-size:12px;font-family:'Syne',sans-serif;font-weight:700;width:48px">22.6%</div>
+              <span class="badge badge-blue">Onboarding</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ WORKFLOWS PAGE ══ -->
+    <div id="page-workflows" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Workflow Builder</div>
+          <div class="page-sub">HubSpot-style automation logic · trigger → action → branch</div>
+        </div>
+      </div>
+
+      <div class="funnel-section" style="margin-bottom:16px">
+        <div class="section-title" style="margin-bottom:12px"><div class="section-title-dot"></div> Welcome Sequence Workflow</div>
+        <div class="workflow-canvas">
+          <div class="wf-nodes">
+            <div class="wf-node active-node"><div class="wf-node-icon">⊕</div><div class="wf-node-label">Trigger</div><div class="wf-node-title">Form Submit</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Delay: 0 min — immediate send')"><div class="wf-node-icon">⏱</div><div class="wf-node-label">Delay</div><div class="wf-node-title">Instant</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Email 1: Welcome to IONOS')"><div class="wf-node-icon">✉</div><div class="wf-node-label">Email</div><div class="wf-node-title">Welcome #1</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Wait 3 days before email 2')"><div class="wf-node-icon">⏱</div><div class="wf-node-label">Delay</div><div class="wf-node-title">3 Days</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Branch: opened Email 1?')"><div class="wf-node-icon">⑂</div><div class="wf-node-label">Branch</div><div class="wf-node-title">Opened?</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Email 2: Feature highlight')"><div class="wf-node-icon">✉</div><div class="wf-node-label">Email</div><div class="wf-node-title">Feature #2</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Score +10 if clicked CTA')"><div class="wf-node-icon">⚡</div><div class="wf-node-label">Score</div><div class="wf-node-title">+10 pts</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Email 3: CTA — Start Free Trial')"><div class="wf-node-icon">✉</div><div class="wf-node-label">Email</div><div class="wf-node-title">CTA #3</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Update lifecycle stage to MQL if score ≥ 45')"><div class="wf-node-icon">◈</div><div class="wf-node-label">Update</div><div class="wf-node-title">→ MQL</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="funnel-section">
+        <div class="section-title" style="margin-bottom:12px"><div class="section-title-dot"></div> Re-Engagement Workflow</div>
+        <div class="workflow-canvas">
+          <div class="wf-nodes">
+            <div class="wf-node active-node"><div class="wf-node-icon">⊕</div><div class="wf-node-label">Trigger</div><div class="wf-node-title">Score &lt; 10</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node"><div class="wf-node-icon">🔍</div><div class="wf-node-label">Filter</div><div class="wf-node-title">30d Inactive</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Re-engagement Email 1: We miss you')"><div class="wf-node-icon">✉</div><div class="wf-node-label">Email</div><div class="wf-node-title">Win-Back #1</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node"><div class="wf-node-icon">⏱</div><div class="wf-node-label">Delay</div><div class="wf-node-title">7 Days</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Branch: any activity in 7 days?')"><div class="wf-node-icon">⑂</div><div class="wf-node-label">Branch</div><div class="wf-node-title">Engaged?</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('Yes → re-enter welcome flow')"><div class="wf-node-icon">↩</div><div class="wf-node-label">Action</div><div class="wf-node-title">Re-enroll</div></div>
+            <div class="wf-arrow">→</div>
+            <div class="wf-node" onclick="showToast('No → mark as Unengaged, remove from active lists')"><div class="wf-node-icon">✕</div><div class="wf-node-label">Action</div><div class="wf-node-title">Suppress</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ LEADS PAGE ══ -->
+    <div id="page-leads" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Lead Database</div>
+          <div class="page-sub">500 contacts · scored · lifecycle-staged</div>
+        </div>
+        <button class="btn btn-primary" onclick="showToast('500 contacts exported as CSV')">↓ Export CSV</button>
+      </div>
+
+      <div class="search-row">
+        <input class="search-input" placeholder="Search by name, email, company..." oninput="filterLeads(this.value)" id="lead-search">
+        <button class="filter-btn active" onclick="filterStage('all',this)">All</button>
+        <button class="filter-btn" onclick="filterStage('new',this)">New</button>
+        <button class="filter-btn" onclick="filterStage('mql',this)">MQL</button>
+        <button class="filter-btn" onclick="filterStage('sql',this)">SQL</button>
+        <button class="filter-btn" onclick="filterStage('converted',this)">Converted</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Contact</th>
+              <th>Company</th>
+              <th>Stage</th>
+              <th>Score</th>
+              <th>Last Activity</th>
+              <th>Campaign</th>
+              <th>Engmt.</th>
+            </tr>
+          </thead>
+          <tbody id="leads-tbody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ SEGMENTS PAGE ══ -->
+    <div id="page-segments" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Segments</div>
+          <div class="page-sub">Dynamic list management · 4 segments · overlap detection</div>
+        </div>
+        <button class="btn btn-primary" onclick="showToast('New segment created')">+ New Segment</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card c-blue"><div class="stat-label">Total Segments</div><div class="stat-value">4</div><div class="stat-delta">Dynamic · auto-update</div></div>
+        <div class="stat-card c-purple"><div class="stat-label">Overlap Detected</div><div class="stat-value">37</div><div class="stat-delta delta-down">↓ Contacts in 2+ segments</div></div>
+        <div class="stat-card c-green"><div class="stat-label">Clean Contacts</div><div class="stat-value">463</div><div class="stat-delta">Single segment only</div></div>
+        <div class="stat-card c-orange"><div class="stat-label">Suppressed</div><div class="stat-value">23</div><div class="stat-delta">Unsubscribed / bounced</div></div>
+      </div>
+
+      <div class="funnel-section">
+        <div class="section-title"><div class="section-title-dot"></div> Segment Breakdown</div>
+        <div class="segment-list" style="margin-top:8px">
+          <div class="segment-item">
+            <div class="segment-label">High-Engagement</div>
+            <div class="segment-bar-wrap">
+              <div class="segment-bar-bg"><div class="segment-bar-fill" style="width:59.6%;background:var(--green)"></div></div>
+            </div>
+            <div class="segment-count" style="color:var(--green)">298</div>
+            <span class="badge badge-green">Score ≥ 45</span>
+          </div>
+          <div class="segment-item">
+            <div class="segment-label">Mid-Funnel</div>
+            <div class="segment-bar-wrap">
+              <div class="segment-bar-bg"><div class="segment-bar-fill" style="width:38.2%;background:var(--blue)"></div></div>
+            </div>
+            <div class="segment-count" style="color:var(--blue)">191</div>
+            <span class="badge badge-blue">MQL Stage</span>
+          </div>
+          <div class="segment-item">
+            <div class="segment-label">Cold Leads</div>
+            <div class="segment-bar-wrap">
+              <div class="segment-bar-bg"><div class="segment-bar-fill" style="width:18.6%;background:var(--accent3)"></div></div>
+            </div>
+            <div class="segment-count" style="color:var(--accent3)">93</div>
+            <span class="badge badge-orange">Re-engage</span>
+          </div>
+          <div class="segment-item">
+            <div class="segment-label">Trial Users</div>
+            <div class="segment-bar-wrap">
+              <div class="segment-bar-bg"><div class="segment-bar-fill" style="width:9.6%;background:var(--purple)"></div></div>
+            </div>
+            <div class="segment-count" style="color:var(--purple)">48</div>
+            <span class="badge badge-purple">Onboarding</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="funnel-section">
+        <div class="section-title"><div class="section-title-dot"></div> Overlap Detection Matrix</div>
+        <div style="overflow-x:auto;margin-top:8px">
+          <table style="width:auto;min-width:400px">
+            <thead>
+              <tr>
+                <th></th>
+                <th>High-Eng</th>
+                <th>Mid-Funnel</th>
+                <th>Cold</th>
+                <th>Trial</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:10px 20px;font-size:11px;color:var(--muted2)">High-Engagement</td>
+                <td style="padding:10px 20px;text-align:center">—</td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-yellow">19</span></td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-green" style="opacity:0.4">0</span></td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-blue">18</span></td>
+              </tr>
+              <tr>
+                <td style="padding:10px 20px;font-size:11px;color:var(--muted2)">Mid-Funnel</td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-yellow">19</span></td>
+                <td style="padding:10px 20px;text-align:center">—</td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-green" style="opacity:0.4">0</span></td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-orange">12</span></td>
+              </tr>
+              <tr>
+                <td style="padding:10px 20px;font-size:11px;color:var(--muted2)">Cold</td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-green" style="opacity:0.4">0</span></td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-green" style="opacity:0.4">0</span></td>
+                <td style="padding:10px 20px;text-align:center">—</td>
+                <td style="padding:10px 20px;text-align:center"><span class="badge badge-green" style="opacity:0.4">0</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ GOVERNANCE PAGE ══ -->
+    <div id="page-governance" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Data Governance</div>
+          <div class="page-sub">RAG status framework · 1,200+ data entries · compliance tracking</div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card c-green">
+          <div class="stat-label">🟢 Compliant</div>
+          <div class="stat-value" style="color:var(--green)">847</div>
+          <div class="stat-delta" style="color:var(--green)">70.6% of contacts</div>
+        </div>
+        <div class="stat-card c-orange">
+          <div class="stat-label">🟡 Amber — Review</div>
+          <div class="stat-value" style="color:var(--warn)">289</div>
+          <div class="stat-delta" style="color:var(--warn)">24.1% — action required</div>
+        </div>
+        <div class="stat-card" style="border-color:var(--border)">
+          <div class="stat-card" style="border:none;padding:0"><div class="stat-label">🔴 Non-Compliant</div>
+          <div class="stat-value" style="color:var(--red)">64</div>
+          <div class="stat-delta" style="color:var(--red)">5.3% — suppress immediately</div></div>
+        </div>
+        <div class="stat-card c-blue">
+          <div class="stat-label">Total Entries</div>
+          <div class="stat-value">1,200</div>
+          <div class="stat-delta">Across all campaigns</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="section-title" style="margin-bottom:0"><div class="section-title-dot"></div> Governance Log</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Contact / List</th>
+              <th>Consent Status</th>
+              <th>GDPR Flag</th>
+              <th>Opt-In Date</th>
+              <th>Data Source</th>
+              <th>RAG</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Welcome Sequence List</td>
+              <td><span class="badge badge-green">✓ Double opt-in</span></td>
+              <td><span class="badge badge-green">Cleared</span></td>
+              <td>2026-01-14</td>
+              <td>IONOS Signup Form</td>
+              <td><span class="rag-dot g"></span><span class="rag-green">Green</span></td>
+              <td><button class="btn btn-ghost" style="padding:3px 8px">Review</button></td>
+            </tr>
+            <tr>
+              <td>Promo Campaign List</td>
+              <td><span class="badge badge-yellow">Single opt-in</span></td>
+              <td><span class="badge badge-yellow">Pending</span></td>
+              <td>2025-11-03</td>
+              <td>Landing Page Form</td>
+              <td><span class="rag-dot a"></span><span class="rag-amber">Amber</span></td>
+              <td><button class="btn btn-ghost" style="padding:3px 8px">Escalate</button></td>
+            </tr>
+            <tr>
+              <td>Cold / Inactive Segment</td>
+              <td><span class="badge badge-red">✕ Not verified</span></td>
+              <td><span class="badge badge-red">Flagged</span></td>
+              <td>2025-08-22</td>
+              <td>Imported List</td>
+              <td><span class="rag-dot r"></span><span class="rag-red">Red</span></td>
+              <td><button class="btn btn-ghost" style="padding:3px 8px;border-color:var(--red);color:var(--red)">Suppress</button></td>
+            </tr>
+            <tr>
+              <td>Onboarding Drip List</td>
+              <td><span class="badge badge-green">✓ Double opt-in</span></td>
+              <td><span class="badge badge-green">Cleared</span></td>
+              <td>2026-03-01</td>
+              <td>Trial Signup</td>
+              <td><span class="rag-dot g"></span><span class="rag-green">Green</span></td>
+              <td><button class="btn btn-ghost" style="padding:3px 8px">Review</button></td>
+            </tr>
+            <tr>
+              <td>Re-Engagement Batch</td>
+              <td><span class="badge badge-yellow">Expired consent</span></td>
+              <td><span class="badge badge-yellow">12-month rule</span></td>
+              <td>2024-12-10</td>
+              <td>Old Campaign</td>
+              <td><span class="rag-dot a"></span><span class="rag-amber">Amber</span></td>
+              <td><button class="btn btn-ghost" style="padding:3px 8px">Re-confirm</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon">✓</span>
+  <span id="toast-msg">Action completed</span>
+</div>
+
+<script>
+// ── NAVIGATION ──
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  if (id === 'dashboard') drawChart();
+}
+
+// ── TABS ──
+function switchTab(btn, tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const parent = btn.closest('.page');
+  parent.querySelectorAll('[id^="tab-"]').forEach(t => t.style.display = 'none');
+  document.getElementById(tabId).style.display = '';
+}
+
+// ── TOAST ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── SIMULATION ──
+const campaignData = {
+  welcome:      { total:500, engaged:358, mql:191, sql:82, converted:32, open:'32.4%', ctr:'18.2%', unsub:'0.4%', label:'Welcome Sequence' },
+  reengagement: { total:500, engaged:210, mql:98,  sql:34, converted:11, open:'18.7%', ctr:'9.4%',  unsub:'1.2%', label:'Re-Engagement' },
+  promo:        { total:500, engaged:340, mql:180, sql:74, converted:28, open:'27.1%', ctr:'14.8%', unsub:'0.6%', label:'Promotional' },
+  onboarding:   { total:500, engaged:412, mql:230, sql:110,converted:48, open:'41.3%', ctr:'22.6%', unsub:'0.2%', label:'Onboarding Drip' },
+};
+
+function runSimulation(type) {
+  const sel = document.querySelector('header select');
+  const key = type || sel.value;
+  const d = campaignData[key];
+
+  // Update stats
+  const mqp = ((d.mql/500)*100).toFixed(1);
+  const cvp = ((d.converted/500)*100).toFixed(1);
+  document.getElementById('s-total').textContent = d.total;
+  document.getElementById('s-mql').textContent = mqp + '%';
+  document.getElementById('s-open').textContent = d.open;
+  document.getElementById('s-conv').textContent = cvp + '%';
+
+  // Update funnel bars
+  const pcts = [100, (d.engaged/500)*100, (d.mql/500)*100, (d.sql/500)*100, (d.converted/500)*100];
+  const counts = [d.total, d.engaged, d.mql, d.sql, d.converted];
+  for (let i = 0; i < 5; i++) {
+    document.getElementById('bar-'+i).style.height = pcts[i] + '%';
+    document.getElementById('fc-'+i).textContent = counts[i];
+  }
+
+  // Update time
+  document.getElementById('last-sim-time').textContent = new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'});
+
+  // Add feed item
+  const feed = document.getElementById('activity-feed');
+  const item = document.createElement('div');
+  item.className = 'tl-item';
+  item.style.animation = 'fadeIn 0.3s ease';
+  item.innerHTML = `
+    <div class="tl-dot" style="background:rgba(0,229,160,0.15)">▶</div>
+    <div class="tl-content">
+      <div class="tl-title">Simulation run: <strong>${d.label}</strong> — ${d.converted} conversions</div>
+      <div class="tl-time">Just now · ${cvp}% conversion rate</div>
+    </div>`;
+  feed.insertBefore(item, feed.firstChild);
+  if (feed.children.length > 6) feed.removeChild(feed.lastChild);
+
+  drawChart(key);
+  showToast(`${d.label} simulated — ${d.converted} conversions at ${cvp}% rate`);
+}
+
+// ── CHART ──
+function drawChart(type) {
+  const canvas = document.getElementById('engagementChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth - 48;
+  canvas.width = W;
+  canvas.height = 120;
+  ctx.clearRect(0, 0, W, 120);
+
+  const weeks = ['W1','W2','W3','W4','W5','W6','W7','W8'];
+  const datasets = {
+    welcome:      { open:[28,31,33,34,36,32,30,32], ctr:[14,16,18,19,20,18,17,18] },
+    reengagement: { open:[14,16,18,17,19,18,19,19], ctr:[7,8,9,9,10,9,10,9] },
+    promo:        { open:[22,24,26,28,27,28,27,27], ctr:[11,13,14,15,15,14,15,15] },
+    onboarding:   { open:[35,38,40,42,41,42,40,41], ctr:[18,20,22,23,22,23,22,23] },
+  };
+  const key = type || 'welcome';
+  const d = datasets[key];
+
+  const pad = { l:40, r:20, t:10, b:30 };
+  const cW = W - pad.l - pad.r;
+  const cH = 120 - pad.t - pad.b;
+  const maxV = 50;
+
+  // Grid
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (cH / 4) * i;
+    ctx.strokeStyle = '#222832';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '9px DM Mono, monospace';
+    ctx.fillText((maxV - (maxV/4)*i) + '%', 0, y + 3);
+  }
+
+  // X labels
+  weeks.forEach((w, i) => {
+    const x = pad.l + (cW / 7) * i;
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '9px DM Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(w, x, 120 - 6);
+  });
+
+  // Draw line
+  function drawLine(data, color, fill) {
+    const pts = data.map((v, i) => ({ x: pad.l + (cW/7)*i, y: pad.t + cH - (v/maxV)*cH }));
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pad.t + cH);
+    pts.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(pts[pts.length-1].x, pad.t + cH);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    // Dots
+    pts.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI*2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    });
+  }
+
+  drawLine(d.open, '#00e5a0', 'rgba(0,229,160,0.08)');
+  drawLine(d.ctr, '#4da6ff', 'rgba(77,166,255,0.05)');
+
+  // Legend
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#00e5a0'; ctx.fillRect(pad.l, 12, 10, 2);
+  ctx.fillStyle = '#9ca3af'; ctx.font = '9px DM Mono'; ctx.fillText('Open Rate', pad.l + 14, 16);
+  ctx.fillStyle = '#4da6ff'; ctx.fillRect(pad.l + 90, 12, 10, 2);
+  ctx.fillStyle = '#9ca3af'; ctx.fillText('CTR', pad.l + 104, 16);
+}
+
+// ── EMAIL PREVIEW ──
+const emailContent = {
+  welcome: {
+    1: { subj:'Welcome to IONOS — here\'s how to get started 🚀', head:'Welcome to IONOS!', body:'Hi there,<br><br>Thanks for joining IONOS. We\'re excited to have you on board.<br><br>Whether you\'re looking to launch a website, secure a domain, or scale your hosting — we\'ve got you covered.', cta:'Get Started Now →', color:'#003d8f', open:'32.4%', ctr:'18.2%', unsub:'0.4%' },
+    2: { subj:'Your first domain is waiting — set it up in 3 steps', head:'Ready to go live?', body:'Hi again,<br><br>Setting up your domain is easier than you think. Here\'s a 3-step guide to getting your site live with IONOS today.', cta:'Set Up My Domain →', color:'#0055b3', open:'29.1%', ctr:'16.4%', unsub:'0.3%' },
+    3: { subj:'Exclusive: your free trial is expiring soon', head:'Don\'t miss your free trial', body:'Your 30-day trial period is coming to an end. Upgrade now to keep all your features — and get 3 months free when you commit today.', cta:'Activate My Plan →', color:'#003d8f', open:'36.2%', ctr:'22.1%', unsub:'0.5%' },
+  },
+  reengagement: {
+    1: { subj:'We miss you — here\'s what\'s new at IONOS', head:'It\'s been a while!', body:'Hi,<br><br>We noticed you haven\'t logged in recently. Here\'s what\'s new since you last visited — new features, faster hosting, and a special offer just for you.', cta:'Come Back & Explore →', color:'#b34700', open:'18.7%', ctr:'9.4%', unsub:'1.2%' },
+    2: { subj:'Last chance: your special return offer expires Friday', head:'Your offer expires Friday', body:'This is your last reminder. Your exclusive 20% discount for returning customers expires in 48 hours. We\'d love to have you back.', cta:'Claim My Discount →', color:'#cc5500', open:'21.3%', ctr:'11.8%', unsub:'0.9%' },
+    3: { subj:'Goodbye for now — we\'ll be here when you\'re ready', head:'We understand.', body:'We\'re removing you from our mailing list as requested. If you ever want to come back, your account is still there.', cta:'Keep My Account →', color:'#666', open:'14.2%', ctr:'6.1%', unsub:'3.4%' },
+  },
+  promo: {
+    1: { subj:'🔥 Limited time: 50% off all hosting plans this week', head:'50% Off — This Week Only', body:'Hi,<br><br>Our biggest sale of the year is here. Get 50% off any IONOS hosting plan when you upgrade before Sunday midnight.', cta:'Claim This Offer →', color:'#7c00d4', open:'27.1%', ctr:'14.8%', unsub:'0.6%' },
+    2: { subj:'48 hours left — don\'t miss the IONOS hosting deal', head:'Offer ends in 48 hours', body:'Just a reminder — our 50% hosting discount expires in 48 hours. Don\'t let this one pass.', cta:'Get 50% Off Now →', color:'#8f00ff', open:'31.4%', ctr:'17.2%', unsub:'0.7%' },
+    3: { subj:'Final hours: IONOS hosting offer expires tonight', head:'Tonight is your last chance', body:'The offer closes at midnight. This is the last email we\'ll send about this promotion.', cta:'Upgrade Before Midnight →', color:'#6600cc', open:'33.8%', ctr:'19.4%', unsub:'0.8%' },
+  },
+  onboarding: {
+    1: { subj:'You\'re in — here\'s your IONOS getting started guide', head:'You\'re all set!', body:'Welcome to IONOS. You\'ve just signed up for a free trial. Here\'s everything you need to make the most of your 30 days.', cta:'View My Dashboard →', color:'#0059d4', open:'41.3%', ctr:'22.6%', unsub:'0.2%' },
+    2: { subj:'Day 3: Set up your email with IONOS Mail', head:'Set up IONOS Mail today', body:'Did you know your IONOS plan includes professional email hosting? Set up your custom domain email in under 5 minutes.', cta:'Set Up Email →', color:'#0044aa', open:'38.4%', ctr:'20.1%', unsub:'0.1%' },
+    3: { subj:'Day 7: Add SSL — make your site trusted & secure', head:'Secure your site with SSL', body:'SSL certificates are included in your plan — but you need to activate them. Here\'s how to enable HTTPS in one click.', cta:'Enable SSL Now →', color:'#003388', open:'44.1%', ctr:'25.3%', unsub:'0.2%' },
+  }
+};
+
+function updateEmailPreview() {
+  const type = document.getElementById('email-type').value;
+  const num = document.getElementById('email-num').value;
+  const e = emailContent[type][num];
+  if (!e) return;
+  document.getElementById('ep-subject').innerHTML = `<strong>Subject:</strong> ${e.subj}`;
+  document.getElementById('ep-headline').textContent = e.head;
+  document.getElementById('ep-body').innerHTML = e.body;
+  document.getElementById('ep-cta').textContent = e.cta;
+  document.getElementById('ep-cta').style.background = e.color;
+  document.getElementById('ep-open').textContent = e.open;
+  document.getElementById('ep-ctr').textContent = e.ctr;
+  document.getElementById('ep-unsub').textContent = e.unsub;
+}
+
+// ── LEAD DATABASE ──
+const firstNames = ['Mia','Jonas','Lena','Felix','Anna','Max','Sophie','Lucas','Emma','Noah','Laura','Jan','Sarah','Tim','Julia'];
+const lastNames = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagner','Becker','Hoffman','Koch'];
+const companies = ['Shopify Plus','SAP SE','Zalando','Siemens','BMW Group','Deutsche Bank','Bosch','Telekom','Otto Group','Allianz'];
+const stages = ['new','new','engaged','engaged','mql','mql','sql','converted'];
+const campaigns = ['Welcome','Re-Engagement','Promotional','Onboarding'];
+const badgeMap = { new:'badge-blue', engaged:'badge-purple', mql:'badge-yellow', sql:'badge-orange', converted:'badge-green' };
+
+let allLeads = [];
+
+function genLeads() {
+  for (let i = 0; i < 500; i++) {
+    const stage = stages[Math.floor(Math.random() * stages.length)];
+    const score = stage === 'converted' ? 80 + Math.floor(Math.random()*20) :
+                  stage === 'sql' ? 60 + Math.floor(Math.random()*20) :
+                  stage === 'mql' ? 40 + Math.floor(Math.random()*20) :
+                  stage === 'engaged' ? 20 + Math.floor(Math.random()*20) :
+                  Math.floor(Math.random()*20);
+    const fn = firstNames[Math.floor(Math.random()*firstNames.length)];
+    const ln = lastNames[Math.floor(Math.random()*lastNames.length)];
+    allLeads.push({
+      name: fn + ' ' + ln,
+      email: fn.toLowerCase() + '.' + ln.toLowerCase() + '@example.de',
+      company: companies[Math.floor(Math.random()*companies.length)],
+      stage,
+      score,
+      days: Math.floor(Math.random()*14) + 1,
+      campaign: campaigns[Math.floor(Math.random()*campaigns.length)],
+    });
+  }
+}
+
+let currentFilter = 'all';
+let currentSearch = '';
+
+function renderLeads() {
+  const tbody = document.getElementById('leads-tbody');
+  if (!tbody) return;
+  let filtered = allLeads.filter(l => {
+    const matchStage = currentFilter === 'all' || l.stage === currentFilter;
+    const matchSearch = !currentSearch || l.name.toLowerCase().includes(currentSearch) || l.company.toLowerCase().includes(currentSearch);
+    return matchStage && matchSearch;
+  }).slice(0, 30);
+
+  tbody.innerHTML = filtered.map(l => `
+    <tr onclick="showToast('${l.name} — Score: ${l.score} · Stage: ${l.stage.toUpperCase()}')">
+      <td>
+        <strong>${l.name}</strong><br>
+        <span style="font-size:10px;color:var(--muted)">${l.email}</span>
+      </td>
+      <td style="font-size:11px">${l.company}</td>
+      <td><span class="badge ${badgeMap[l.stage]}"><span class="badge-dot"></span>${l.stage.toUpperCase()}</span></td>
+      <td>
+        <span style="font-family:'Syne',sans-serif;font-weight:700">${l.score}</span>
+        <span style="font-size:10px;color:var(--muted)"> /100</span>
+      </td>
+      <td style="font-size:11px;color:var(--muted2)">${l.days}d ago</td>
+      <td style="font-size:11px">${l.campaign}</td>
+      <td>
+        <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${l.score}%;background:${l.score>60?'var(--green)':l.score>30?'var(--warn)':'var(--red)'}"></div></div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterLeads(val) {
+  currentSearch = val.toLowerCase();
+  renderLeads();
+}
+
+function filterStage(stage, btn) {
+  currentFilter = stage;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLeads();
+}
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  genLeads();
+  renderLeads();
+  setTimeout(drawChart, 100);
+});
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('page-dashboard').classList.contains('active')) drawChart();
+});
+</script>
+</body>
+</html>
